@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MargenPro — Calculadora para Mercado Libre</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MargenPro">
+    <link id="manifest-link" rel="manifest">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        zinc: {
+                            950: '#09090b',
+                            900: '#121215',
+                            850: '#18181c',
+                        },
+                        meli: {
+                            yellow: '#FFE600',
+                            amber: '#F59E0B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom minimal scrollbar & transitions -->
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Hide number input arrows */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        .glass-card {
+            background: rgba(24, 24, 28, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .glow-yellow {
+            box-shadow: 0 0 25px -5px rgba(255, 230, 0, 0.15);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-meli-yellow selection:text-zinc-950">
+
+    <!-- Main App Container -->
+    <div class="w-full max-w-md mx-auto px-4 pt-6 pb-24 flex-1">
+        
+        <!-- Header -->
+        <header class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-meli-yellow flex items-center justify-center shadow-lg shadow-yellow-500/20">
+                    <svg class="w-6 h-6 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight text-white leading-none">Margen<span class="text-meli-yellow">Pro</span></h1>
+                    <p class="text-[11px] text-zinc-400 font-medium mt-1">Calculadora Inteligente MeLi</p>
+                </div>
+            </div>
+
+            <button onclick="resetValues()" title="Restablecer valores" class="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800 transition active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+            </button>
+        </header>
+
+        <!-- PWA Install Banner (visible when installable) -->
+        <div id="install-banner" class="hidden mb-4 p-3 rounded-2xl bg-meli-yellow/10 border border-meli-yellow/25 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-meli-yellow/20 flex items-center justify-center text-meli-yellow shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-xs font-bold text-white leading-tight">Instalá MargenPro</p>
+                    <p class="text-[10px] text-zinc-400">Tenela como app en tu inicio</p>
+                </div>
+            </div>
+            <button id="install-btn" class="px-3 py-1.5 rounded-xl bg-meli-yellow text-zinc-950 text-xs font-extrabold hover:bg-yellow-300 transition active:scale-95 shrink-0">
+                Instalar
+            </button>
+        </div>
+
+        <!-- Mode Switcher -->
+        <div class="bg-zinc-900 p-1 rounded-2xl border border-zinc-800/80 grid grid-cols-2 gap-1 mb-5">
+            <button id="tab-suggest" onclick="setMode('suggest')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all duration-200 bg-zinc-800 text-white shadow-sm">
+                Sugerir Precio
+            </button>
+            <button id="tab-reverse" onclick="setMode('reverse')" class="py-2.5 px-3 rounded-xl text-xs font-bold transition-all duration-200 text-zinc-400 hover:text-zinc-200">
+                Calcular Ganancia
+            </button>
+        </div>
+
+        <!-- Primary Result Card -->
+        <div class="glass-card rounded-3xl p-5 mb-5 glow-yellow relative overflow-hidden">
+            <div class="absolute -right-10 -top-10 w-32 h-32 bg-meli-yellow/10 rounded-full blur-2xl pointer-events-none"></div>
+            
+            <div class="flex items-start justify-between mb-1">
+                <span id="result-label" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Precio de venta sugerido</span>
+                <span id="margin-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">
+                    +0% neto
+                </span>
+            </div>
+            
+            <div class="flex items-baseline justify-between gap-2 my-2">
+                <div class="flex items-baseline gap-1 overflow-hidden">
+                    <span class="text-2xl font-bold text-meli-yellow">$</span>
+                    <span id="main-result" class="text-4xl font-extrabold tracking-tight text-white truncate">0</span>
+                </div>
+                <button onclick="copyResult()" id="copy-btn" class="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-meli-yellow/10 hover:bg-meli-yellow/20 text-meli-yellow border border-meli-yellow/20 text-xs font-bold transition active:scale-95">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                    Copiar
+                </button>
+            </div>
+
+            <!-- Breakdown Visual Bar -->
+            <div class="mt-4">
+                <div class="h-2.5 w-full bg-zinc-900 rounded-full overflow-hidden flex gap-0.5 p-0.5 border border-zinc-800">
+                    <div id="bar-cost" class="h-full bg-zinc-500 rounded-l-full transition-all duration-300" style="width: 40%" title="Costo del producto"></div>
+                    <div id="bar-meli" class="h-full bg-meli-yellow transition-all duration-300" style="width: 30%" title="Descuento MeLi + Envío"></div>
+                    <div id="bar-tax" class="h-full bg-orange-500 transition-all duration-300" style="width: 10%" title="Impuestos"></div>
+                    <div id="bar-profit" class="h-full bg-emerald-500 rounded-r-full transition-all duration-300" style="width: 20%" title="Tu ganancia"></div>
+                </div>
+                
+                <!-- Legend -->
+                <div class="grid grid-cols-2 gap-x-4 gap-y-2 mt-4 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="flex items-center gap-1.5 text-zinc-400">
+                            <span class="w-2 h-2 rounded-full bg-meli-yellow"></span> MeLi (Com. + Fijo)
+                        </span>
+                        <span id="detail-meli" class="font-semibold text-zinc-200">$0</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="flex items-center gap-1.5 text-zinc-400">
+                            <span class="w-2 h-2 rounded-full bg-zinc-500"></span> Costo + Embalaje
+                        </span>
+                        <span id="detail-cost" class="font-semibold text-zinc-200">$0</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="flex items-center gap-1.5 text-zinc-400">
+                            <span class="w-2 h-2 rounded-full bg-orange-500"></span> Impuestos / Ret.
+                        </span>
+                        <span id="detail-tax" class="font-semibold text-zinc-200">$0</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="flex items-center gap-1.5 text-zinc-400">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Te queda limpio
+                        </span>
+                        <span id="detail-profit" class="font-bold text-emerald-400">$0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Side-by-side Comparator (Clasica vs Premium) -->
+            <div class="mt-4 pt-4 border-t border-zinc-800/80 grid grid-cols-2 gap-2.5">
+                <div onclick="setPubType('clasica')" id="comp-card-clasica" class="cursor-pointer p-2.5 rounded-xl bg-zinc-950/80 border border-meli-yellow/40 transition hover:bg-zinc-900">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Clásica</span>
+                        <span class="text-[10px] text-zinc-500">~14.5%</span>
+                    </div>
+                    <div class="text-sm font-extrabold text-white" id="comp-clasica-val">$0</div>
+                </div>
+                <div onclick="setPubType('premium')" id="comp-card-premium" class="cursor-pointer p-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800 transition hover:bg-zinc-900">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Premium</span>
+                        <span class="text-[10px] text-zinc-500">~28%</span>
+                    </div>
+                    <div class="text-sm font-extrabold text-white" id="comp-premium-val">$0</div>
+                </div>
+            </div>
+
+            <!-- Discount / Promo Simulator Result -->
+            <div id="promo-result-box" class="hidden mt-3 p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-purple-300">Precio de lista con <span id="promo-pct-label">0%</span> OFF</span>
+                    <div class="text-[10px] text-zinc-400">Publicá a este monto para hacer la oferta</div>
+                </div>
+                <span id="promo-list-price" class="text-base font-extrabold text-purple-300">$0</span>
+            </div>
+        </div>
+
+        <!-- Inputs Form -->
+        <div class="space-y-4">
+            
+            <!-- Primary Input Card -->
+            <div class="bg-zinc-900 border border-zinc-800/90 rounded-2xl p-4 space-y-4">
+                
+                <!-- Product Cost -->
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Costo del producto (tu compra)</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 font-bold">$</span>
+                        <input id="input-cost" type="number" inputmode="decimal" placeholder="0" value="0"
+                            class="w-full bg-zinc-950 border border-zinc-800 focus:border-meli-yellow rounded-xl py-3 pl-8 pr-4 text-white font-semibold text-base outline-none transition">
+                    </div>
+                </div>
+
+                <!-- Dynamic Input (Target Profit OR Sale Price) -->
+                <div id="block-suggest-profit">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-semibold text-zinc-400">Ganancia deseada</label>
+                        <div class="flex bg-zinc-950 rounded-lg p-0.5 border border-zinc-800">
+                            <button id="profit-type-pct" onclick="setProfitType('pct')" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-800 text-white transition">% s/ costo</button>
+                            <button id="profit-type-ars" onclick="setProfitType('ars')" class="px-2 py-0.5 rounded-md text-[10px] font-bold text-zinc-400 transition">$ Fijo</button>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <span id="profit-prefix" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 font-bold">%</span>
+                        <input id="input-target-profit" type="number" inputmode="decimal" placeholder="0" value="0"
+                            class="w-full bg-zinc-950 border border-zinc-800 focus:border-emerald-500 rounded-xl py-3 pl-8 pr-4 text-white font-semibold text-base outline-none transition">
+                    </div>
+                </div>
+
+                <div id="block-reverse-price" class="hidden">
+                    <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Precio de venta publicado en MeLi</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-meli-yellow font-bold">$</span>
+                        <input id="input-sale-price" type="number" inputmode="decimal" placeholder="0" value="0"
+                            class="w-full bg-zinc-950 border border-zinc-800 focus:border-meli-yellow rounded-xl py-3 pl-8 pr-4 text-white font-semibold text-base outline-none transition">
+                    </div>
+                </div>
+            </div>
+
+            <!-- MeLi Publication Type -->
+            <div class="bg-zinc-900 border border-zinc-800/90 rounded-2xl p-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-400 mb-2">Tipo de publicación</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="pub-clasica" onclick="setPubType('clasica')" class="p-3 rounded-xl border text-left transition active:scale-95 border-meli-yellow/50 bg-meli-yellow/10">
+                            <div class="text-xs font-bold text-white">Clásica</div>
+                            <div class="text-[11px] text-zinc-400 mt-0.5">Sin cuotas · ~14%</div>
+                        </button>
+                        <button id="pub-premium" onclick="setPubType('premium')" class="p-3 rounded-xl border text-left transition active:scale-95 border-zinc-800 bg-zinc-950">
+                            <div class="text-xs font-bold text-white">Premium</div>
+                            <div class="text-[11px] text-zinc-400 mt-0.5">Cuotas · ~28%</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Fine-tune Commission, Fixed Cost, Shipping, Taxes -->
+                <div class="flex items-center justify-between pt-1">
+                    <span class="text-[11px] font-semibold text-zinc-400">Costos de Mercado Libre</span>
+                    <button type="button" id="btn-sync-meli" onclick="syncMeliAPI()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-meli-yellow/10 hover:bg-meli-yellow/20 text-meli-yellow border border-meli-yellow/25 text-[10px] font-bold transition active:scale-95">
+                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        Actualizar desde MeLi
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <label class="block text-[11px] font-medium text-zinc-400 mb-1">Comisión MeLi (%)</label>
+                        <input id="input-commission" type="number" inputmode="decimal" step="0.1" placeholder="14.5" value="14.5"
+                            class="w-full bg-zinc-950 border border-zinc-800 focus:border-meli-yellow rounded-xl py-2.5 px-3 text-white font-medium text-sm outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-zinc-400 mb-1">Costo fijo p/ unid. ($)</label>
+                        <input id="input-fixed-fee" type="number" inputmode="decimal" placeholder="1330" value="1330"
+                            class="w-full bg-zinc-950 border border-zinc-800 focus:border-meli-yellow rounded-xl py-2.5 px-3 text-white font-medium text-sm outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-zinc-400 mb-1">Envío a tu cargo ($)</label>
+                        <input id="input-shipping" type="number" inputmode="decimal" placeholder="0" value="0"
+                            class="w-full bg-zinc-950 border border-zinc-800 focus:border-meli-yellow rounded-xl py-2.5 px-3 text-white font-medium text-sm outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-medium text-zinc-400 mb-1">Impuestos / IIBB (%)</label>
+                        <input id="input-tax" type="number" inputmode="decimal" step="0.1" placeholder="0" value="0"
+                            class="w-full bg-zinc-950 border border-zinc-800 focus:border-meli-yellow rounded-xl py-2.5 px-3 text-white font-medium text-sm outline-none transition">
+                    </div>
+                </div>
+
+                <!-- Promo / Discount Simulator -->
+                <div class="pt-3 border-t border-zinc-800/80">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-[11px] font-medium text-zinc-400">Simulador de Oferta (% OFF)</label>
+                        <span id="promo-hint" class="text-[10px] font-semibold text-purple-400">Desactivado</span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1.5">
+                        <button type="button" onclick="setPromo(0)" class="promo-btn py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 text-white border border-zinc-700 transition" data-pct="0">0%</button>
+                        <button type="button" onclick="setPromo(10)" class="promo-btn py-1.5 rounded-lg text-[11px] font-bold bg-zinc-950 text-zinc-400 border border-zinc-800 transition" data-pct="10">10%</button>
+                        <button type="button" onclick="setPromo(15)" class="promo-btn py-1.5 rounded-lg text-[11px] font-bold bg-zinc-950 text-zinc-400 border border-zinc-800 transition" data-pct="15">15%</button>
+                        <button type="button" onclick="setPromo(20)" class="promo-btn py-1.5 rounded-lg text-[11px] font-bold bg-zinc-950 text-zinc-400 border border-zinc-800 transition" data-pct="20">20%</button>
+                        <button type="button" onclick="setPromo(30)" class="promo-btn py-1.5 rounded-lg text-[11px] font-bold bg-zinc-950 text-zinc-400 border border-zinc-800 transition" data-pct="30">30%</button>
+                    </div>
+                </div>
+
+                <!-- Optional Packaging Cost -->
+                <div class="pt-1 border-t border-zinc-800/80">
+                    <div class="flex items-center justify-between">
+                        <label class="text-[11px] font-medium text-zinc-400">Embalaje / Etiqueta ($)</label>
+                        <input id="input-packaging" type="number" inputmode="decimal" value="0" placeholder="0"
+                            class="w-28 text-right bg-zinc-950 border border-zinc-800 focus:border-meli-yellow rounded-lg py-1.5 px-2.5 text-white font-medium text-xs outline-none transition">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Save Product / History Card -->
+            <div class="bg-zinc-900 border border-zinc-800/90 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-300">Productos Guardados</h2>
+                    <span id="history-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">0</span>
+                </div>
+                
+                <div class="flex gap-2">
+                    <input id="input-product-name" type="text" placeholder="Ej: Funda iPhone 15, Mate..."
+                        class="flex-1 bg-zinc-950 border border-zinc-800 focus:border-meli-yellow rounded-xl py-2.5 px-3 text-white text-xs outline-none transition">
+                    <button onclick="saveProduct()" class="px-4 py-2.5 rounded-xl bg-meli-yellow text-zinc-950 text-xs font-extrabold hover:bg-yellow-300 transition active:scale-95 shrink-0">
+                        Guardar
+                    </button>
+                </div>
+
+                <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Tip Banner -->
+        <div class="mt-4 px-4 py-3 rounded-2xl bg-zinc-900/60 border border-zinc-800/60 flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-meli-yellow shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <p class="text-[11px] text-zinc-400 leading-relaxed">
+                Tus configuraciones de <strong class="text-zinc-300">comisión, costo fijo e impuestos</strong> se guardan automáticamente en tu dispositivo para la próxima vez.
+            </p>
+        </div>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-zinc-800 text-white border border-zinc-700 px-4 py-2.5 rounded-full text-xs font-semibold shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2 z-50">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toast-msg">Precio copiado al portapapeles</span>
+    </div>
+
+    <script>
+        // --- PWA Dynamic Manifest Setup ---
+        (function setupManifest() {
+            const manifest = {
+                name: "MargenPro - Calculadora Mercado Libre",
+                short_name: "MargenPro",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#09090b",
+                theme_color: "#09090b",
+                description: "Calculadora de costos, comisiones y precios de venta sugeridos para Mercado Libre.",
+                icons: [
+                    {
+                        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23FFE600'/%3E%3Cpath d='M30 28h40v10H30zM30 46h12v10H30zM44 46h12v10H44zM58 46h12v26H58zM30 62h26v10H30z' fill='%2309090b'/%3E%3C/svg%3E",
+                        sizes: "192x192 512x512",
+                        type: "image/svg+xml"
+                    }
+                ]
+            };
+            const stringManifest = JSON.stringify(manifest);
+            const blob = new Blob([stringManifest], { type: 'application/json' });
+            const manifestURL = URL.createObjectURL(blob);
+            document.getElementById('manifest-link').setAttribute('href', manifestURL);
+        })();
+
+        // --- App State ---
+        let state = {
+            mode: 'suggest', // 'suggest' | 'reverse'
+            profitType: 'pct', // 'pct' | 'ars'
+            pubType: 'clasica', // 'clasica' | 'premium'
+            promoPct: 0,
+        };
+
+        const els = {
+            cost: document.getElementById('input-cost'),
+            targetProfit: document.getElementById('input-target-profit'),
+            salePrice: document.getElementById('input-sale-price'),
+            commission: document.getElementById('input-commission'),
+            fixedFee: document.getElementById('input-fixed-fee'),
+            shipping: document.getElementById('input-shipping'),
+            tax: document.getElementById('input-tax'),
+            packaging: document.getElementById('input-packaging'),
+            
+            // Outputs
+            resultLabel: document.getElementById('result-label'),
+            mainResult: document.getElementById('main-result'),
+            marginBadge: document.getElementById('margin-badge'),
+            detailMeli: document.getElementById('detail-meli'),
+            detailCost: document.getElementById('detail-cost'),
+            detailTax: document.getElementById('detail-tax'),
+            detailProfit: document.getElementById('detail-profit'),
+
+            // Bars
+            barCost: document.getElementById('bar-cost'),
+            barMeli: document.getElementById('bar-meli'),
+            barTax: document.getElementById('bar-tax'),
+            barProfit: document.getElementById('bar-profit'),
+
+            // Comparator & Promo
+            compClasicaVal: document.getElementById('comp-clasica-val'),
+            compPremiumVal: document.getElementById('comp-premium-val'),
+            compCardClasica: document.getElementById('comp-card-clasica'),
+            compCardPremium: document.getElementById('comp-card-premium'),
+            promoResultBox: document.getElementById('promo-result-box'),
+            promoPctLabel: document.getElementById('promo-pct-label'),
+            promoListPrice: document.getElementById('promo-list-price'),
+            promoHint: document.getElementById('promo-hint'),
+        };
+
+        // --- PWA Install Prompt Handler ---
+        let deferredPrompt = null;
+        const installBanner = document.getElementById('install-banner');
+        const installBtn = document.getElementById('install-btn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBanner.classList.remove('hidden');
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+                installBanner.classList.add('hidden');
+            }
+            deferredPrompt = null;
+        });
+
+        window.addEventListener('appinstalled', () => {
+            installBanner.classList.add('hidden');
+            showToast('¡MargenPro instalada con éxito!');
+        });
+
+        // Load saved settings from localStorage
+        function loadSavedSettings() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('margenpro_settings'));
+                if (saved) {
+                    if (saved.commission !== undefined) els.commission.value = saved.commission;
+                    if (saved.fixedFee !== undefined) els.fixedFee.value = saved.fixedFee;
+                    if (saved.shipping !== undefined) els.shipping.value = saved.shipping;
+                    if (saved.tax !== undefined) els.tax.value = saved.tax;
+                    if (saved.packaging !== undefined) els.packaging.value = saved.packaging;
+                    if (saved.pubType) setPubType(saved.pubType, false);
+                }
+            } catch (e) {}
+        }
+
+        function saveSettings() {
+            try {
+                localStorage.setItem('margenpro_settings', JSON.stringify({
+                    commission: els.commission.value,
+                    fixedFee: els.fixedFee.value,
+                    shipping: els.shipping.value,
+                    tax: els.tax.value,
+                    packaging: els.packaging.value,
+                    pubType: state.pubType
+                }));
+            } catch (e) {}
+        }
+
+        function setMode(mode) {
+            state.mode = mode;
+            const tabSuggest = document.getElementById('tab-suggest');
+            const tabReverse = document.getElementById('tab-reverse');
+            const blockSuggest = document.getElementById('block-suggest-profit');
+            const blockReverse = document.getElementById('block-reverse-price');
+
+            if (mode === 'suggest') {
+                tabSuggest.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all duration-200 bg-zinc-800 text-white shadow-sm";
+                tabReverse.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all duration-200 text-zinc-400 hover:text-zinc-200";
+                blockSuggest.classList.remove('hidden');
+                blockReverse.classList.add('hidden');
+                els.resultLabel.textContent = "Precio de venta sugerido";
+            } else {
+                tabReverse.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all duration-200 bg-zinc-800 text-white shadow-sm";
+                tabSuggest.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all duration-200 text-zinc-400 hover:text-zinc-200";
+                blockSuggest.classList.add('hidden');
+                blockReverse.classList.remove('hidden');
+                els.resultLabel.textContent = "Ganancia neta estimada";
+            }
+            calculate();
+        }
+
+        function setProfitType(type) {
+            state.profitType = type;
+            const btnPct = document.getElementById('profit-type-pct');
+            const btnArs = document.getElementById('profit-type-ars');
+            const prefix = document.getElementById('profit-prefix');
+
+            if (type === 'pct') {
+                btnPct.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-800 text-white transition";
+                btnArs.className = "px-2 py-0.5 rounded-md text-[10px] font-bold text-zinc-400 transition";
+                prefix.textContent = "%";
+            } else {
+                btnArs.className = "px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-800 text-white transition";
+                btnPct.className = "px-2 py-0.5 rounded-md text-[10px] font-bold text-zinc-400 transition";
+                prefix.textContent = "$";
+            }
+            calculate();
+        }
+
+        function setPubType(type, updateCommission = true) {
+            state.pubType = type;
+            const btnClasica = document.getElementById('pub-clasica');
+            const btnPremium = document.getElementById('pub-premium');
+
+            if (type === 'clasica') {
+                btnClasica.className = "p-3 rounded-xl border text-left transition active:scale-95 border-meli-yellow/50 bg-meli-yellow/10";
+                btnPremium.className = "p-3 rounded-xl border text-left transition active:scale-95 border-zinc-800 bg-zinc-950";
+                els.compCardClasica.className = "cursor-pointer p-2.5 rounded-xl bg-zinc-950/80 border border-meli-yellow/50 transition hover:bg-zinc-900";
+                els.compCardPremium.className = "cursor-pointer p-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800 transition hover:bg-zinc-900";
+                if (updateCommission) els.commission.value = 14.5;
+            } else {
+                btnPremium.className = "p-3 rounded-xl border text-left transition active:scale-95 border-meli-yellow/50 bg-meli-yellow/10";
+                btnClasica.className = "p-3 rounded-xl border text-left transition active:scale-95 border-zinc-800 bg-zinc-950";
+                els.compCardPremium.className = "cursor-pointer p-2.5 rounded-xl bg-zinc-950/80 border border-meli-yellow/50 transition hover:bg-zinc-900";
+                els.compCardClasica.className = "cursor-pointer p-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800 transition hover:bg-zinc-900";
+                if (updateCommission) els.commission.value = 28.0;
+            }
+            saveSettings();
+            calculate();
+        }
+
+        function setPromo(pct) {
+            state.promoPct = pct;
+            document.querySelectorAll('.promo-btn').forEach(btn => {
+                const isActive = Number(btn.dataset.pct) === pct;
+                btn.className = isActive
+                    ? "promo-btn py-1.5 rounded-lg text-[11px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40 transition"
+                    : "promo-btn py-1.5 rounded-lg text-[11px] font-bold bg-zinc-950 text-zinc-400 border border-zinc-800 transition";
+            });
+            els.promoHint.textContent = pct > 0 ? `${pct}% OFF activo` : 'Desactivado';
+            calculate();
+        }
+
+        function fmt(num) {
+            return Math.round(num).toLocaleString('es-AR');
+        }
+
+        let lastMainValue = 0;
+
+        function computeForCommission(totalCost, commPct, fixedFee, shipping, taxPct) {
+            if (state.mode === 'suggest') {
+                const targetVal = parseFloat(els.targetProfit.value) || 0;
+                const desiredProfit = state.profitType === 'pct'
+                    ? (totalCost * (targetVal / 100))
+                    : targetVal;
+                const denominator = 1 - commPct - taxPct;
+                return denominator > 0.01 ? (totalCost + fixedFee + shipping + desiredProfit) / denominator : 0;
+            } else {
+                const salePrice = parseFloat(els.salePrice.value) || 0;
+                const meliFee = (salePrice * commPct) + fixedFee + shipping;
+                const taxFee = salePrice * taxPct;
+                return salePrice - meliFee - taxFee - totalCost;
+            }
+        }
+
+        function calculate() {
+            const productCost = parseFloat(els.cost.value) || 0;
+            const packaging = parseFloat(els.packaging.value) || 0;
+            const totalCost = productCost + packaging;
+
+            const commPct = (parseFloat(els.commission.value) || 0) / 100;
+            const fixedFee = parseFloat(els.fixedFee.value) || 0;
+            const shipping = parseFloat(els.shipping.value) || 0;
+            const taxPct = (parseFloat(els.tax.value) || 0) / 100;
+
+            let salePrice = 0;
+            let netProfit = 0;
+            let meliFee = 0;
+            let taxFee = 0;
+
+            if (state.mode === 'suggest') {
+                const targetVal = parseFloat(els.targetProfit.value) || 0;
+                const desiredProfit = state.profitType === 'pct'
+                    ? (totalCost * (targetVal / 100))
+                    : targetVal;
+
+                // Formula: Price - Price*(commPct + taxPct) - fixedFee - shipping - totalCost = desiredProfit
+                // Price * (1 - commPct - taxPct) = totalCost + fixedFee + shipping + desiredProfit
+                const denominator = 1 - commPct - taxPct;
+                
+                if (denominator > 0.01) {
+                    salePrice = (totalCost + fixedFee + shipping + desiredProfit) / denominator;
+                } else {
+                    salePrice = 0;
+                }
+
+                meliFee = (salePrice * commPct) + fixedFee + shipping;
+                taxFee = salePrice * taxPct;
+                netProfit = salePrice - meliFee - taxFee - totalCost;
+                lastMainValue = Math.ceil(salePrice);
+
+                els.mainResult.textContent = fmt(lastMainValue);
+            } else {
+                salePrice = parseFloat(els.salePrice.value) || 0;
+                meliFee = (salePrice * commPct) + fixedFee + shipping;
+                taxFee = salePrice * taxPct;
+                netProfit = salePrice - meliFee - taxFee - totalCost;
+                lastMainValue = Math.round(netProfit);
+
+                els.mainResult.textContent = fmt(lastMainValue);
+            }
+
+            // Margin percentage over sale price
+            const roiPct = totalCost > 0 ? (netProfit / totalCost) * 100 : 0;
+            const isLoss = netProfit < 0;
+
+            els.marginBadge.textContent = `${roiPct >= 0 ? '+' : ''}${roiPct.toFixed(1)}% s/ costo`;
+            els.marginBadge.className = isLoss
+                ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/20"
+                : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/20";
+
+            els.detailMeli.textContent = `$${fmt(meliFee)}`;
+            els.detailCost.textContent = `$${fmt(totalCost)}`;
+            els.detailTax.textContent = `$${fmt(taxFee)}`;
+            els.detailProfit.textContent = `$${fmt(netProfit)}`;
+            els.detailProfit.className = isLoss ? "font-bold text-red-400" : "font-bold text-emerald-400";
+
+            // Visual Bar Breakdown
+            const totalBase = Math.max(salePrice, totalCost + meliFee + taxFee, 1);
+            const costW = Math.max(0, (totalCost / totalBase) * 100);
+            const meliW = Math.max(0, (meliFee / totalBase) * 100);
+            const taxW = Math.max(0, (taxFee / totalBase) * 100);
+            const profitW = Math.max(0, (netProfit / totalBase) * 100);
+
+            els.barCost.style.width = `${costW}%`;
+            els.barMeli.style.width = `${meliW}%`;
+            els.barTax.style.width = `${taxW}%`;
+            els.barProfit.style.width = `${profitW}%`;
+
+            // Side-by-side Comparator
+            const clasicaVal = computeForCommission(totalCost, 0.145, fixedFee, shipping, taxPct);
+            const premiumVal = computeForCommission(totalCost, 0.28, fixedFee, shipping, taxPct);
+            els.compClasicaVal.textContent = `$${fmt(state.mode === 'suggest' ? Math.ceil(clasicaVal) : Math.round(clasicaVal))}`;
+            els.compPremiumVal.textContent = `$${fmt(state.mode === 'suggest' ? Math.ceil(premiumVal) : Math.round(premiumVal))}`;
+
+            // Promo / Discount Simulator
+            if (state.mode === 'suggest' && state.promoPct > 0 && salePrice > 0) {
+                const listPrice = Math.ceil(salePrice / (1 - state.promoPct / 100));
+                els.promoPctLabel.textContent = `${state.promoPct}%`;
+                els.promoListPrice.textContent = `$${fmt(listPrice)}`;
+                els.promoResultBox.classList.remove('hidden');
+            } else {
+                els.promoResultBox.classList.add('hidden');
+            }
+
+            saveSettings();
+        }
+
+        // --- Product History (LocalStorage) ---
+        function getHistory() {
+            try {
+                return JSON.parse(localStorage.getItem('margenpro_history')) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function renderHistory() {
+            const list = getHistory();
+            const container = document.getElementById('history-list');
+            document.getElementById('history-count').textContent = list.length;
+
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-[11px] text-zinc-500 text-center py-3">Todavía no guardaste productos.</p>`;
+                return;
+            }
+
+            container.innerHTML = list.map(item => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-zinc-950 border border-zinc-800/80 hover:border-zinc-700 transition">
+                    <div class="min-w-0 flex-1 cursor-pointer" onclick="loadProduct(${item.id})">
+                        <div class="text-xs font-bold text-white truncate">${item.name}</div>
+                        <div class="text-[10px] text-zinc-400">
+                            Costo $${fmt(item.cost)} · ${item.pubType === 'clasica' ? 'Clásica' : 'Premium'}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-xs font-extrabold text-meli-yellow">$${fmt(item.price)}</span>
+                        <button onclick="deleteProduct(${item.id})" class="p-1.5 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition" title="Eliminar">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function saveProduct() {
+            const nameInput = document.getElementById('input-product-name');
+            const name = nameInput.value.trim();
+            if (!name) {
+                showToast('Escribí un nombre para el producto');
+                nameInput.focus();
+                return;
+            }
+            const list = getHistory();
+            list.unshift({
+                id: Date.now(),
+                name,
+                cost: parseFloat(els.cost.value) || 0,
+                targetProfit: parseFloat(els.targetProfit.value) || 0,
+                profitType: state.profitType,
+                pubType: state.pubType,
+                commission: parseFloat(els.commission.value) || 0,
+                fixedFee: parseFloat(els.fixedFee.value) || 0,
+                shipping: parseFloat(els.shipping.value) || 0,
+                tax: parseFloat(els.tax.value) || 0,
+                packaging: parseFloat(els.packaging.value) || 0,
+                price: lastMainValue
+            });
+            localStorage.setItem('margenpro_history', JSON.stringify(list.slice(0, 30)));
+            nameInput.value = '';
+            renderHistory();
+            showToast(`"${name}" guardado`);
+        }
+
+        function loadProduct(id) {
+            const item = getHistory().find(p => p.id === id);
+            if (!item) return;
+            els.cost.value = item.cost;
+            els.targetProfit.value = item.targetProfit;
+            els.commission.value = item.commission;
+            els.fixedFee.value = item.fixedFee;
+            els.shipping.value = item.shipping;
+            els.tax.value = item.tax;
+            els.packaging.value = item.packaging;
+            setProfitType(item.profitType);
+            setPubType(item.pubType, false);
+            setMode('suggest');
+            showToast(`Cargado: ${item.name}`);
+        }
+
+        function deleteProduct(id) {
+            const list = getHistory().filter(p => p.id !== id);
+            localStorage.setItem('margenpro_history', JSON.stringify(list));
+            renderHistory();
+            showToast('Producto eliminado');
+        }
+
+        function copyResult() {
+            const textToCopy = lastMainValue.toString();
+            const tempInput = document.createElement('input');
+            tempInput.value = textToCopy;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`Copiado: $${fmt(lastMainValue)}`);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100', '-translate-y-2');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', '-translate-y-2');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2200);
+        }
+
+        function resetValues() {
+            els.cost.value = 0;
+            els.targetProfit.value = 0;
+            els.salePrice.value = 0;
+            els.shipping.value = 0;
+            els.packaging.value = 0;
+            els.fixedFee.value = 1330;
+            els.tax.value = 0;
+            setPromo(0);
+            setPubType('clasica', true);
+            showToast('Valores restablecidos');
+        }
+
+        // Consulta la Netlify Function para traer comisión y costo fijo en vivo
+        async function syncMeliAPI() {
+            const btn = document.getElementById('btn-sync-meli');
+            const originalText = btn.innerHTML;
+            const refPrice = Math.max(lastMainValue || parseFloat(els.salePrice.value) || parseFloat(els.cost.value) || 25000, 1000);
+            const listingType = state.pubType === 'clasica' ? 'gold_special' : 'gold_pro';
+
+            btn.disabled = true;
+            btn.textContent = 'Consultando...';
+
+            try {
+                const res = await fetch(`/.netlify/functions/meli-prices?price=${Math.round(refPrice)}&listing_type_id=${listingType}`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+
+                if (data.percentage_fee !== undefined && data.percentage_fee > 0) {
+                    els.commission.value = data.percentage_fee;
+                }
+                if (data.fixed_fee !== undefined) {
+                    els.fixedFee.value = data.fixed_fee;
+                }
+                calculate();
+                showToast(`Actualizado desde MeLi (${state.pubType})`);
+            } catch (err) {
+                showToast('No se pudo conectar a la API de MeLi');
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        // Attach event listeners
+        [els.cost, els.targetProfit, els.salePrice, els.commission, els.fixedFee, els.shipping, els.tax, els.packaging].forEach(input => {
+            input.addEventListener('input', calculate);
+        });
+
+        // Init
+        loadSavedSettings();
+        renderHistory();
+        calculate();
+    </script>
+</body>
+</html>
