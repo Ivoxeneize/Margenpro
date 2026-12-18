@@ -27,13 +27,38 @@ export async function handler(event) {
             url += `&category_id=${encodeURIComponent(categoryId)}`;
         }
 
-        const response = await fetch(url);
+        // Si configuraste MELI_ACCESS_TOKEN en Netlify (Environment variables), lo enviamos
+        const fetchHeaders = { 'Accept': 'application/json' };
+        const token = process.env.MELI_ACCESS_TOKEN;
+        if (token) {
+            fetchHeaders['Authorization'] = `Bearer ${token}`;
+        }
+
+        const response = await fetch(url, { headers: fetchHeaders });
         if (!response.ok) {
             const errorText = await response.text();
+            // Fallback estimado si MeLi exige autenticación (401/403) o bloquea la IP
+            const isClassic = listingType !== 'gold_pro';
+            const fallbackPct = isClassic ? 14.5 : 28.0;
+            let fallbackFixed = 0;
+            if (price < 15000) fallbackFixed = 1330;
+            else if (price < 24000) fallbackFixed = 2740;
+            else if (price < 33000) fallbackFixed = 3320;
+            else fallbackFixed = 0; // Desde $33.000 no aplica costo fijo por unidad
+
             return {
-                statusCode: response.status,
+                statusCode: 200,
                 headers,
-                body: JSON.stringify({ error: 'Error consultando Mercado Libre', details: errorText }),
+                body: JSON.stringify({
+                    listing_type_id: listingType,
+                    percentage_fee: fallbackPct,
+                    fixed_fee: fallbackFixed,
+                    sale_fee_amount: Number(((price * (fallbackPct / 100)) + fallbackFixed).toFixed(2)),
+                    fallback: true,
+                    upstream_status: response.status,
+                    reference_url: 'https://www.mercadolibre.com.ar/ayuda/Cargos-por-vender-productos_870',
+                    details: errorText.slice(0, 300),
+                }),
             };
         }
 
